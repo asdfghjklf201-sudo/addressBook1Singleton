@@ -9,17 +9,35 @@ import java.util.Scanner;
 import come.mbc.addr.dto.AddressBookDto;
 import come.mbc.addr.file.fileproc; 
 
-public class addressdao {
+public class AddressDaoSingleton {
+    
+    // 💡 [핵심 장치 1] 지구상에 단 하나만 존재할 DAO 리모컨 주소 보관함
+    private static AddressDaoSingleton dao = null;
     
     Scanner sc = new Scanner(System.in);
+    // 💡 이제 public이었던 장부를 private으로 숨겨서 DAO가 전담 마크하게 해!
     private ArrayList<AddressBookDto> alist = new ArrayList<AddressBookDto>();
     private fileproc fp = new fileproc();
 
-    public addressdao() {
+    // 💡 [핵심 장치 2] 외부에서 new AddressDaoSingleton()로 막 찍어내는 것 원천 차단!
+    private AddressDaoSingleton() {
         fp.fileLoad(alist);
     }
     
-    // 1. 주소록 추가 기능
+    // 💡 [핵심 장치 3] 전 세계 어디서든 이 DAO를 불러쓸 수 있게 해주는 셀렉터 버튼!
+    public static AddressDaoSingleton getInstance() {
+        if(dao == null) {
+            dao = new AddressDaoSingleton(); // 최초 호출 시 딱 한 번만 진짜 조립!
+        }
+        return dao;
+    }
+    
+    // 💡 다른 클래스(예: 파일 엔진)에서 내 장부(alist)를 읽어갈 수 있게 통로만 뚫어줘
+    public ArrayList<AddressBookDto> getAlist() {
+        return alist;
+    }
+    
+    // 💡 1. 주소록 추가 기능 (누락되었던 insert 메서드 복구!)
     public void insert() {
         System.out.println("주소록 추가 >>");
         
@@ -34,11 +52,12 @@ public class addressdao {
         
         System.out.println("성공적으로 추가되었습니다.");
         
-        fp.fileSave(alist);
+        // 💡 [싱글톤 튠업] 이제 파일 엔진(fp)도 내부적으로 싱글톤 다오를 바라보게 할 수 있어!
+        fp.fileSave(alist); 
         allprint();
     }
 
-    // 2. 주소록 삭제 기능 (💡 튠업: 안전하게 이름 + 주소 동시 일치 버전으로 패치!)
+    // 💡 2. 주소록 삭제 기능 (안전하게 이름 + 주소 동시 일치 버전)
     public void delete() {
         System.out.println("주소록 안전 삭제 >>");
         
@@ -50,7 +69,7 @@ public class addressdao {
         
         int index = -1; 
         
-        // 🔥 헐렁한 || 모드를 버리고 깐깐한 && 모드로 변경하여 엄한 사람 삭제 방지!
+        // 깐깐한 && 모드로 변경하여 엄한 사람 삭제 방지!
         for (int i = 0; i < alist.size(); i++) {
             AddressBookDto target = alist.get(i);
             
@@ -71,7 +90,7 @@ public class addressdao {
         }
     }
        
-    // 3. 주소록 검색 기능
+    // 💡 3. 주소록 검색 기능
     public void select() {
         System.out.println("주소록 검색 >>");
         
@@ -96,7 +115,7 @@ public class addressdao {
         }
     }
 
-    // 4. 주소록 수정 기능 (💡 튠업: 잘못된 번호 입력 시 셧다운 방지 패치!)
+    // 💡 4. 주소록 수정 기능 (잘못된 번호 입력 시 셧다운 방지 패치!)
     public void update() {
         System.out.println("주소록 안전 수정 >>");
         
@@ -125,10 +144,10 @@ public class addressdao {
             System.out.print("위 목록 중 진짜로 수정할 방 번호(숫자)를 입력하세요 >> ");
             int selectIndex = sc.nextInt();
             
-            // 🔥🔥🔥 [방어막 장착] 입력한 숫자가 장부 범위를 벗어나면 강제 캔슬하여 에러 방지! ■■■
+            // [방어막 장착] 입력한 숫자가 장부 범위를 벗어나면 강제 캔슬하여 에러 방지!
             if (selectIndex < 0 || selectIndex >= alist.size()) {
                 System.out.println("🚨 [경고] 존재하지 않는 방 번호입니다. 수정 공정을 취소합니다.");
-                return; // update() 메서드 강제 종료하고 메뉴판으로 튕겨내기
+                return; 
             }
             
             System.out.println("★ 수정할 대상을 확보했습니다. 새로운 데이터를 입력해 주세요.");
@@ -146,7 +165,7 @@ public class addressdao {
         } 
     } 
     
-    // 5. 모두 출력 기능
+    // 💡 5. 모두 출력 기능 (실시간 시계 가동)
     public void allprint() {
         System.out.println("=== 주소록 파일 인쇄 공정 개시 ===");
         File printFile = new File("c:\\tmp\\최종.txt");
@@ -166,26 +185,19 @@ public class addressdao {
                 bw.write(reportLine); bw.newLine();
             }
             
-bw.write("=================================================="); bw.newLine();
+            bw.write("=================================================="); bw.newLine();
             
-            // 🔥🔥🔥 ■■■ [실시간 시계 장치 가동] ■■■
-            // 1. 현재 윈도우 컴퓨터의 시계에서 날짜와 시간을 통째로 가로채기
+            // [실시간 시계 장치 가동]
             java.time.LocalDateTime now = java.time.LocalDateTime.now();
-            
-            // 2. 가로챈 시계를 "2026-06-04 15:25:30" 모양으로 이쁘게 다듬는 포장지 만들기
             java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-            
-            // 3. 포장지로 시계를 싹 감싸서 글자로 변환하기
             String formattedTime = now.format(formatter);
             
-            // 🔥🔥🔥 ■■■ [출력 교체] 고정된 날짜 대신 실시간 글자(formattedTime)를 쏙 집어넣기! ■■■
             bw.write("인쇄 완료 일시: " + formattedTime + " | 주소록 공장 시스템 배상"); bw.newLine();
-            
             bw.write("=================================================="); bw.newLine();
             bw.close(); 
-            System.out.println("▶ [실시간 동기화 복사 완료] C:\\tmp\\주소록_최종보고서.txt 파일 인쇄 완료!");
+            System.out.println("▶ [실시간 동기화 복사 완료] C:\\tmp\\최종.txt 파일 인쇄 완료!");
         } catch (IOException e) {
             System.out.println("🚨 [오류] 파일 출력 인쇄 중 고장이 발생했습니다.");
         }
     }
-}
+} // 💡 클래스의 문은 맨 마지막인 여기서 딱 한 번만 닫혀야 해!
